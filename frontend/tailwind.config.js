@@ -6,6 +6,10 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        display: ['"Russo One"', 'Impact', 'sans-serif'],
+        body: ['"Chakra Petch"', 'system-ui', 'sans-serif'],
+      },
       colors: {
         // Solo Leveling inspired color palette
         solo: {
