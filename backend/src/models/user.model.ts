@@ -8,12 +8,52 @@ export interface IUser extends Document {
     password: string;
     xp: number;
     level: number;
+    coins: number;
     completedGoals: number;
     completedMilestones: number;
+    completedActions: number;
+    streakFreezes: number;
+    xpBoosts: number;
+    equipped: {
+        theme: string | null;
+        frame: string | null;
+        title: string | null;
+        backdrop: string | null;
+        badgeTheme: string | null;
+    };
+    ownedRewards: Array<{
+        rewardId: string;
+        slug: string;
+        name: string;
+        kind: "cosmetic";
+        slot: "theme" | "frame" | "title" | "backdrop" | "badgeTheme";
+        tier: string;
+        effect?: string | undefined;
+        acquiredAt: Date;
+    }>;
+    customRewards: Array<{
+        _id?: any;
+        name: string;
+        description?: string;
+        cost: number;
+        status: "active" | "redeemed";
+        createdAt: Date;
+        redeemedAt?: Date;
+    }>;
     badges: Array<{
         title: string;
         achievedAt: Date;
     }>;
+    profile: {
+        headline: string;
+        bio: string;
+        location: string;
+        website: string;
+        timezone: string;
+        avatarAccent: "violet" | "azure" | "gold" | "rose" | "emerald";
+        createdAt?: Date | null;
+        updatedAt?: Date | null;
+    };
     currentStreak: number;
     longestStreak: number;
     lastActivityDate: Date;
@@ -51,6 +91,10 @@ const userSchema: Schema<IUser> = new Schema(
       type: Number,
       default: 1,
     },
+    coins: {
+      type: Number,
+      default: 0,
+    },
     completedGoals: {
       type: Number,
       default: 0,
@@ -59,12 +103,111 @@ const userSchema: Schema<IUser> = new Schema(
       type: Number,
       default: 0,
     },
+    completedActions: {
+      type: Number,
+      default: 0,
+    },
+    streakFreezes: {
+      type: Number,
+      default: 0,
+    },
+    xpBoosts: {
+      type: Number,
+      default: 0,
+    },
+    equipped: {
+      theme: {
+        type: String,
+        default: null,
+      },
+      frame: {
+        type: String,
+        default: null,
+      },
+      title: {
+        type: String,
+        default: null,
+      },
+      backdrop: {
+        type: String,
+        default: null,
+      },
+      badgeTheme: {
+        type: String,
+        default: null,
+      },
+    },
+    ownedRewards: [
+      {
+        rewardId: { type: String, required: true },
+        slug: { type: String, required: true },
+        name: { type: String, required: true },
+        kind: { type: String, default: "cosmetic" },
+        slot: {
+          type: String,
+          enum: ["theme", "frame", "title", "backdrop", "badgeTheme"],
+          required: true,
+        },
+        tier: { type: String, default: "common" },
+        effect: { type: String },
+        acquiredAt: { type: Date, default: Date.now },
+      },
+    ],
+    customRewards: [
+      {
+        name: { type: String, required: true },
+        description: { type: String },
+        cost: { type: Number, required: true, min: 1 },
+        status: {
+          type: String,
+          enum: ["active", "redeemed"],
+          default: "active",
+        },
+        createdAt: { type: Date, default: Date.now },
+        redeemedAt: { type: Date },
+      },
+    ],
     badges: [
       {
         title: String,
         achievedAt: Date,
       },
     ],
+    profile: {
+        headline: {
+            type: String,
+            default: "",
+        },
+        bio: {
+            type: String,
+            default: "",
+        },
+        location: {
+            type: String,
+            default: "",
+        },
+        website: {
+            type: String,
+            default: "",
+        },
+        timezone: {
+            type: String,
+            default: "UTC",
+        },
+        avatarAccent: {
+            type: String,
+            enum: ["violet", "azure", "gold", "rose", "emerald"],
+            default: "violet",
+        },
+        createdAt: {
+            type: Date,
+            default: null,
+        },
+        updatedAt: {
+            type: Date,
+            default: null,
+        },
+    },
     currentStreak: {
         type: Number,
         default: 0,

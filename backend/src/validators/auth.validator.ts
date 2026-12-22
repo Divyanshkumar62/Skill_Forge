@@ -1,4 +1,11 @@
 import Joi from 'joi';
+import {
+  AVATAR_ACCENTS,
+  PROFILE_LIMITS,
+  PROFILE_NAME_PATTERN,
+  PROFILE_TIMEZONES,
+  normalizeWebsite,
+} from '../utils/profile';
 
 // Password validation schema - enforce strong passwords
 const passwordSchema = Joi.string()
@@ -55,8 +62,82 @@ export const loginSchema = Joi.object({
     }),
 });
 
+// Profile create / update validation
+export const updateProfileSchema = Joi.object({
+  name: Joi.string()
+    .trim()
+    .min(PROFILE_LIMITS.nameMin)
+    .max(PROFILE_LIMITS.nameMax)
+    .pattern(PROFILE_NAME_PATTERN)
+    .required()
+    .messages({
+      'string.pattern.base':
+        'Name can only contain letters, spaces, apostrophes, hyphens, and periods',
+      'string.min': `Name must be at least ${PROFILE_LIMITS.nameMin} characters long`,
+      'string.max': `Name must be ${PROFILE_LIMITS.nameMax} characters or fewer`,
+      'string.empty': 'Name is required',
+      'any.required': 'Name is required',
+    }),
+  headline: Joi.string()
+    .trim()
+    .allow('')
+    .max(PROFILE_LIMITS.headlineMax)
+    .messages({
+      'string.max': `Headline must be ${PROFILE_LIMITS.headlineMax} characters or fewer`,
+    }),
+  bio: Joi.string()
+    .trim()
+    .allow('')
+    .max(PROFILE_LIMITS.bioMax)
+    .messages({
+      'string.max': `Bio must be ${PROFILE_LIMITS.bioMax} characters or fewer`,
+    }),
+  location: Joi.string()
+    .trim()
+    .allow('')
+    .max(PROFILE_LIMITS.locationMax)
+    .messages({
+      'string.max': `Location must be ${PROFILE_LIMITS.locationMax} characters or fewer`,
+    }),
+  website: Joi.string()
+    .trim()
+    .allow('')
+    .max(PROFILE_LIMITS.websiteMax)
+    .custom((value, helpers) => {
+      if (value === '') return value;
+      return normalizeWebsite(value) !== null
+        ? value
+        : helpers.error('string.uri');
+    })
+    .messages({
+      'string.uri': 'Website must be a valid URL, like https://example.com',
+      'string.max': `Website must be ${PROFILE_LIMITS.websiteMax} characters or fewer`,
+    }),
+  timezone: Joi.string()
+    .valid(...PROFILE_TIMEZONES)
+    .required()
+    .messages({
+      'any.only': 'Choose a valid timezone',
+      'any.required': 'Timezone is required',
+    }),
+  avatarAccent: Joi.string()
+    .valid(...AVATAR_ACCENTS)
+    .required()
+    .messages({
+      'any.only': 'Choose a valid avatar color',
+      'any.required': 'Avatar color is required',
+    }),
+});
+
 // Password change validation
 export const changePasswordSchema = Joi.object({
-  currentPassword: Joi.string().required(),
+  currentPassword: Joi.string()
+    .min(1)
+    .max(128)
+    .required()
+    .messages({
+      'string.empty': 'Current password is required',
+      'any.required': 'Current password is required',
+    }),
   newPassword: passwordSchema,
 });
