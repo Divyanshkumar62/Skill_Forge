@@ -1,189 +1,196 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FaEye, FaEyeSlash, FaSignInAlt } from 'react-icons/fa';
+import { AlertCircle, Eye, EyeOff, LogIn } from 'lucide-react';
+import { Button, Field, Input } from '../../../components/ui';
+import { isDemoMode } from '../../../lib/demo';
+import type { EquippedCosmetics } from '../types';
+import type { UserProfile } from '../../../lib/profile';
+
+export interface AuthUserPayload {
+  id?: string;
+  _id?: string;
+  name: string;
+  email: string;
+  xp: number;
+  level: number;
+  coins?: number;
+  currentStreak?: number;
+  longestStreak?: number;
+  streakFreezes?: number;
+  xpBoosts?: number;
+  lastActivityDate?: string;
+  joinedAt?: string | null;
+  profile?: UserProfile | null;
+  profileComplete?: boolean;
+  equipped?: Partial<EquippedCosmetics>;
+  token: string;
+  badges?: unknown[];
+}
 
 interface LoginFormProps {
-  onSuccess?: (userData: any) => void;
+  onSuccess?: (userData: AuthUserPayload) => void;
+}
+
+interface ApiErrorShape {
+  response?: { data?: { message?: string } };
+  message?: string;
 }
 
 const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   const navigate = useNavigate();
 
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  });
-
+  const [formData, setFormData] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
+  const [errors, setErrors] = useState<{
+    email?: string;
+    password?: string;
+    general?: string;
+  }>({});
 
-  // Client-side validation
   const validateForm = () => {
-    const newErrors: { email?: string; password?: string } = {};
+    const nextErrors: { email?: string; password?: string } = {};
 
-    if (!formData.email) {
-      newErrors.email = 'Email is required';
+    if (!formData.email.trim()) {
+      nextErrors.email = 'Email is required';
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email';
+      nextErrors.email = 'Enter a valid email address';
     }
 
     if (!formData.password) {
-      newErrors.password = 'Password is required';
+      nextErrors.password = 'Password is required';
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      nextErrors.password = 'Password must be at least 6 characters';
     }
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!validateForm()) return;
 
     setLoading(true);
     setErrors({});
 
     try {
-      // Call login API
-      const loginData = {
-        email: formData.email,
-        password: formData.password,
-      };
+      const response = await import('../../../features/auth/api').then((m) =>
+        m.loginRequest({
+          email: formData.email.trim(),
+          password: formData.password,
+        }),
+      );
+      const userData = response.data as AuthUserPayload;
 
-      const response = await import('../../../features/auth/api').then(m => m.loginRequest(loginData));
-      const userData = response.data;
-
-      console.log('Login successful:', userData);
       onSuccess?.(userData);
       navigate('/dashboard');
-    } catch (error: any) {
-      console.error('Login error:', error);
+    } catch (error: unknown) {
+      const err = error as ApiErrorShape;
       setErrors({
-        general: error.response?.data?.message || 'Login failed. Please try again.',
+        general:
+          err.response?.data?.message || err.message || 'Login failed. Please try again.',
       });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleInputChange = (field: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData(prev => ({ ...prev, [field]: e.target.value }));
-    // Clear field error when user starts typing
-    if (errors[field as keyof typeof errors]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }));
-    }
-  };
+  const handleInputChange =
+    (field: 'email' | 'password') => (event: React.ChangeEvent<HTMLInputElement>) => {
+      setFormData((prev) => ({ ...prev, [field]: event.target.value }));
+      if (errors[field]) {
+        setErrors((prev) => ({ ...prev, [field]: undefined }));
+      }
+    };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      {errors.general && (
-        <div className="bg-red-500/20 border border-red-500/30 rounded-lg p-4 text-red-300 text-sm"
-             role="alert" aria-live="polite">
-          <div className="flex items-center space-x-2">
-            <span>⚠️</span>
-            <span>{errors.general}</span>
-          </div>
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      {isDemoMode && (
+        <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-2/60 px-3 py-2.5 text-xs leading-relaxed text-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            <span className="font-medium text-foreground-secondary">Demo mode is on.</span>{' '}
+            Any valid email and a 6+ character password will sign you in.
+          </p>
+          <button
+            type="button"
+            onClick={() => setFormData({ email: 'demo@skillforge.app', password: 'demo1234' })}
+            className="shrink-0 cursor-pointer self-start rounded-md border border-border-strong bg-surface-3 px-2.5 py-1 font-medium text-foreground-secondary transition-colors duration-150 hover:border-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/70 sm:self-auto"
+          >
+            Fill demo login
+          </button>
         </div>
       )}
 
-      {/* Email Field */}
-      <div className="space-y-2">
-        <label htmlFor="email" className="block text-sm font-medium text-slate-200">
-          Email Address
-        </label>
-        <input
+      {errors.general && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-3 text-sm text-danger"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errors.general}</span>
+        </div>
+      )}
+
+      <Field label="Email" htmlFor="email" error={errors.email}>
+        <Input
           id="email"
           type="email"
           value={formData.email}
           onChange={handleInputChange('email')}
-          className={`w-full px-4 py-3 bg-solo-accent/20 border rounded-lg text-white placeholder-slate-400
-                   focus:outline-none focus:ring-2 transition-all duration-200
-                   ${errors.email ? 'border-red-500/50 focus:ring-red-500' : 'border-solo-glow/30 focus:ring-solo-glow focus:border-solo-glow'}`}
-          placeholder="your@email.com"
+          placeholder="you@example.com"
+          autoComplete="email"
           disabled={loading}
-          aria-invalid={!!errors.email}
-          aria-describedby={errors.email ? "email-error" : undefined}
+          invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? 'email-error' : undefined}
         />
-        {errors.email && (
-          <p id="email-error" className="text-red-400 text-sm" role="alert">
-            {errors.email}
-          </p>
-        )}
-      </div>
+      </Field>
 
-      {/* Password Field */}
-      <div className="space-y-2">
-        <label htmlFor="password" className="block text-sm font-medium text-slate-200">
-          Password
-        </label>
+      <Field label="Password" htmlFor="password" error={errors.password}>
         <div className="relative">
-          <input
+          <Input
             id="password"
-            type={showPassword ? "text" : "password"}
+            type={showPassword ? 'text' : 'password'}
             value={formData.password}
             onChange={handleInputChange('password')}
-            className={`w-full px-4 py-3 pr-12 bg-solo-accent/20 border rounded-lg text-white placeholder-slate-400
-                     focus:outline-none focus:ring-2 transition-all duration-200
-                     ${errors.password ? 'border-red-500/50 focus:ring-red-500' : 'border-solo-glow/30 focus:ring-solo-glow focus:border-solo-glow'}`}
             placeholder="Enter your password"
-            disabled={loading}
-            aria-invalid={!!errors.password}
-            aria-describedby={errors.password ? "password-error" : undefined}
             autoComplete="current-password"
+            disabled={loading}
+            invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? 'password-error' : undefined}
+            className="pr-10"
           />
           <button
             type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-3 text-slate-400 hover:text-solo-glow transition-colors"
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            onClick={() => setShowPassword((value) => !value)}
+            className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-dim transition-colors duration-150 hover:bg-surface-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/70"
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
             disabled={loading}
           >
-            {showPassword ? <FaEyeSlash /> : <FaEye />}
+            {showPassword ? (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
         </div>
-        {errors.password && (
-          <p id="password-error" className="text-red-400 text-sm" role="alert">
-            {errors.password}
-          </p>
-        )}
-      </div>
+      </Field>
 
-      {/* Submit Button */}
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full bg-gradient-to-r from-solo-glow to-solo-purple hover:from-solo-purple hover:to-rarity-legendary
-                 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200
-                 transform hover:scale-105 shadow-lg hover:shadow-solo-glow/25 animate-power-pulse
-                 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none
-                 flex items-center justify-center space-x-2"
-        aria-describedby="login-button"
-      >
-        {loading ? (
-          <>
-            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-            <span>Awakening...</span>
-          </>
-        ) : (
-          <>
-            <FaSignInAlt />
-            <span>Arise, Shadow! ⚡</span>
-          </>
-        )}
-      </button>
+      <Button type="submit" className="mt-2 w-full" loading={loading}>
+        {!loading && <LogIn className="h-4 w-4" aria-hidden="true" />}
+        {loading ? 'Signing in…' : 'Log in'}
+      </Button>
 
-      {/* Links */}
-      <div className="text-center space-y-2">
+      <p className="pt-1 text-center text-sm text-muted">
+        New to Skill Forge?{' '}
         <Link
           to="/register"
-          className="block text-slate-300 hover:text-solo-glow transition-colors duration-200 underline"
+          className="font-medium text-accent-bright underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/70"
         >
-          New Hunter? Create your legend
+          Create an account
         </Link>
-      </div>
+      </p>
     </form>
   );
 };
