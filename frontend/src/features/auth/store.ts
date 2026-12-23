@@ -7,6 +7,7 @@ interface AuthState {
   token: string | null;
   login: (res: AuthResponse) => void;
   logout: () => void;
+  updateUser: (updates: Partial<User>) => void;
 }
 
 export const useAuth = create<AuthState>()(
@@ -16,6 +17,10 @@ export const useAuth = create<AuthState>()(
       token: null,
       login: (res) => set({ user: res.user, token: res.token }),
       logout: () => set({ user: null, token: null }),
+      updateUser: (updates) =>
+        set((state) =>
+          state.user ? { user: { ...state.user, ...updates } } : {},
+        ),
     }),
     {
       name: "auth-storage",
