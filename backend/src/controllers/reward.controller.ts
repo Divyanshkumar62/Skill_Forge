@@ -1,124 +1,174 @@
 import { Request, Response } from "express";
-import { Reward } from "../models/reward.model";
-import User from "../models/user.model";
-import { awardXP } from "../services/xp.service";
+import * as rewardsService from "../services/rewards.service";
 
-export const getClaimableRewards = async (req: Request, res: Response): Promise<void> => {
+const userIdOf = (req: Request): string | null =>
+  req.user?._id ? String(req.user._id) : null;
+
+const handleError = (res: Response, error: unknown, fallback: string): void => {
+  const message = error instanceof Error ? error.message : fallback;
+  const status =
+    message === "User not found"
+      ? 404
+      : message.includes("not found")
+        ? 404
+        : /not enough|already|only owned|can no longer|cannot exceed|must be|required/i.test(
+              message
+            )
+          ? 400
+          : 500;
+  if (status >= 500) {
+    console.error(`${fallback}:`, error);
+  }
+  res.status(status).json({ message });
+};
+
+export const getShop = async (req: Request, res: Response): Promise<void> => {
   try {
-    const userId = req.user?._id;
+    const userId = userIdOf(req);
     if (!userId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
+    const shop = await rewardsService.buildShopState(userId);
+    res.status(200).json(shop);
+  } catch (error) {
+    handleError(res, error, "Failed to load reward shop");
+  }
+};
 
-    // Get user to check XP balance
-    const user = await User.findById(userId).select("xp level");
-    if (!user) {
-      res.status(404).json({ message: "User not found" });
+export const getClaimableRewards = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = userIdOf(req);
+    if (!userId) {
+      res.status(401).json({ message: "Unauthorized" });
       return;
     }
-
-    // Get all rewards and filter by XP cost and availability
-    const allRewards = await Reward.find({}).lean();
-
-    // Filter rewards user can claim (has enough XP and hasn't claimed)
-    const claimableRewards = allRewards.filter(reward =>
-      user.xp >= reward.xpCost && !reward.claimedBy.some((claimedUserId) => claimedUserId.toString() === userId)
-    );
-
-    res.json({
-      rewards: claimableRewards.map(reward => ({
-        _id: reward._id,
-        name: reward.name,
-        description: reward.description,
-        xpCost: reward.xpCost
-      }))
-    });
+    const rewards = await rewardsService.getClaimableRewards(userId);
+    res.status(200).json({ rewards });
   } catch (error) {
-    console.error("Error getting claimable rewards:", error);
-    res.status(500).json({ message: "Internal server error" });
+    handleError(res, error, "Failed to load claimable rewards");
   }
 };
 
 export const claimReward = async (req: Request, res: Response): Promise<void> => {
   try {
-    const userId = req.user?._id;
-    const { rewardId } = req.params;
-
+    const userId = userIdOf(req);
     if (!userId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
-
+    const { rewardId } = req.params;
     if (!rewardId) {
       res.status(400).json({ message: "Reward ID is required" });
       return;
     }
-
-    // Get user with XP info
-    const user = await User.findById(userId).select("xp level name");
-    if (!user) {
-      res.status(404).json({ message: "User not found" });
-      return;
-    }
-
-    // Get reward
-    const reward = await Reward.findById(rewardId);
-    if (!reward) {
-      res.status(404).json({ message: "Reward not found" });
-      return;
-    }
-
-    // Check if user already claimed this reward
-    if (reward.claimedBy.some((claimedUserId) => claimedUserId.toString() === userId)) {
-      res.status(400).json({ message: "Reward already claimed" });
-      return;
-    }
-
-    // Check XP cost
-    if (user.xp < reward.xpCost) {
-      res.status(400).json({
-        message: `Insufficient XP. You have ${user.xp}, but need ${reward.xpCost}`
-      });
-      return;
-    }
-
-    // Deduct XP cost
-    await awardXP(userId, -reward.xpCost);
-
-    // Mark reward as claimed by this user
-    await Reward.findByIdAndUpdate(rewardId, {
-      $addToSet: { claimedBy: userId }
-    });
-
-    // Log the claim in user profile (could also create a notification)
-    // This could trigger badge checks or other rewards
-    await createClaimNotification(userId, reward.name);
-
-    res.json({
-      message: "Reward claimed successfully",
-      reward: {
-        _id: reward._id,
-        name: reward.name,
-        description: reward.description,
-        xpCost: reward.xpCost
-      },
-      remainingXp: Math.max(0, user.xp - reward.xpCost)
-    });
+    const result = await rewardsService.claimRewardForUser(userId, rewardId);
+    res.status(200).json(result);
   } catch (error) {
-    console.error("Error claiming reward:", error);
-    res.status(500).json({ message: "Internal server error" });
+    handleError(res, error, "Failed to claim reward");
   }
 };
 
-// Helper function to create a notification for reward claim
-const createClaimNotification = async (userId: string, rewardName: string) => {
+export const equipReward = async (req: Request, res: Response): Promise<void> => {
   try {
-    // This could integrate with your existing notification system
-    // For now, we could add this to a user activity log
-    console.log(`User ${userId} claimed reward: ${rewardName}`);
+    const userId = userIdOf(req);
+    if (!userId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+    const { rewardId } = req.params;
+    if (!rewardId) {
+      res.status(400).json({ message: "Reward ID is required" });
+      return;
+    }
+    const result = await rewardsService.equipRewardForUser(userId, rewardId);
+    res.status(200).json(result);
   } catch (error) {
-    console.error("Error creating claim notification:", error);
-    // Don't fail the main operation if notification fails
+    handleError(res, error, "Failed to equip reward");
+  }
+};
+
+export const unequipReward = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = userIdOf(req);
+    if (!userId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+    const { rewardId } = req.params;
+    if (!rewardId) {
+      res.status(400).json({ message: "Reward ID is required" });
+      return;
+    }
+    const result = await rewardsService.unequipRewardForUser(userId, rewardId);
+    res.status(200).json(result);
+  } catch (error) {
+    handleError(res, error, "Failed to unequip reward");
+  }
+};
+
+export const createCustomReward = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = userIdOf(req);
+    if (!userId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+    const result = await rewardsService.createCustomRewardForUser(userId, req.body);
+    res.status(201).json(result);
+  } catch (error) {
+    handleError(res, error, "Failed to create real-life reward");
+  }
+};
+
+export const updateCustomReward = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = userIdOf(req);
+    if (!userId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+    const result = await rewardsService.updateCustomRewardForUser(
+      userId,
+      req.params['customId'] as string,
+      req.body
+    );
+    res.status(200).json(result);
+  } catch (error) {
+    handleError(res, error, "Failed to update real-life reward");
+  }
+};
+
+export const deleteCustomReward = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = userIdOf(req);
+    if (!userId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+    const result = await rewardsService.deleteCustomRewardForUser(
+      userId,
+      req.params['customId'] as string
+    );
+    res.status(200).json(result);
+  } catch (error) {
+    handleError(res, error, "Failed to delete real-life reward");
+  }
+};
+
+export const redeemCustomReward = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = userIdOf(req);
+    if (!userId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+    const result = await rewardsService.redeemCustomRewardForUser(
+      userId,
+      req.params['customId'] as string
+    );
+    res.status(200).json(result);
+  } catch (error) {
+    handleError(res, error, "Failed to redeem real-life reward");
   }
 };
