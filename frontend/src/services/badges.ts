@@ -1,71 +1,70 @@
-import axios from "axios";
-import { useAuth } from "../features/auth/store";
+import API from "../lib/api";
 
-const API = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE,
-});
+export type BadgeCategory = "goals" | "consistency" | "mastery";
+export type BadgeRarity = "common" | "rare" | "epic" | "legendary" | "mythic";
 
-// Attach token
-API.interceptors.request.use((config) => {
-  const token = localStorage.getItem("auth-storage");
-  if (token) {
-    const parsed = JSON.parse(token).state;
-    config.headers.Authorization = `Bearer ${parsed.token}`;
-  }
-  return config;
-});
+export interface CabinetBadge {
+  id: string;
+  name: string;
+  description: string;
+  requirement: string;
+  category: BadgeCategory;
+  rarity: BadgeRarity;
+  earned: boolean;
+  unlockedAt?: string;
+  progress: {
+    current: number;
+    raw: number;
+    target: number;
+    pct: number;
+  };
+}
 
-// Badge icon mapping for better display
-const BADGE_ICONS: { [key: string]: string } = {
-  'First Step': '🎯',
-  'Goal Getter': '🏆',
-  'Milestone Maker': '🚀',
-  'XP Rookie': '⭐',
-  'XP Champion': '👑',
-  'Streak Star': '🔥',
-  'Daily Hero': '⚡',
-  'Consistency King': '👑',
-};
-
-const BADGE_DESCRIPTIONS: { [key: string]: string } = {
-  'First Step': 'Complete your first goal',
-  'Goal Getter': 'Complete 5 goals',
-  'Milestone Maker': 'Complete 5 milestones',
-  'XP Rookie': 'Earn 500 XP',
-  'XP Champion': 'Earn 3000 XP',
-  'Streak Star': 'Maintain a 7-day streak',
-  'Daily Hero': 'Complete tasks for 10 consecutive days',
-  'Consistency King': 'Complete 50 tasks in total',
-};
+export interface BadgeCabinet {
+  earned: Array<{
+    id: string;
+    name: string;
+    description: string;
+    rarity: BadgeRarity;
+    category: BadgeCategory;
+    unlockedAt: string;
+  }>;
+  catalog: CabinetBadge[];
+  stats: {
+    completedGoals: number;
+    completedMilestones: number;
+    completedActions: number;
+    xp: number;
+    longestStreak: number;
+    currentStreak: number;
+    level: number;
+  };
+  totalEarned: number;
+  total: number;
+}
 
 export interface FrontendBadge {
   _id: string;
   name: string;
   description: string;
   icon: string;
+  rarity: BadgeRarity;
+  category: BadgeCategory;
   unlockedAt: string;
 }
 
-// This function simulates fetching badges from the backend
-// In a real scenario, we'd have an API endpoint to get badges
-export const getUserBadges = (): FrontendBadge[] => {
-  const authState = useAuth.getState();
-  const user = authState.user;
+export const getBadgeCabinet = async (): Promise<BadgeCabinet> => {
+  const response = await API.get<BadgeCabinet>("/badges");
+  return response.data;
+};
 
-  if (!user || !user.badges) return [];
-
-  return user.badges.map((badge: { title: string; achievedAt: Date }) => ({
-    _id: badge.title.toLowerCase().replace(/\s+/g, '-'),
-    name: badge.title,
-    description: BADGE_DESCRIPTIONS[badge.title] || `Achievement unlocked: ${badge.title}`,
-    icon: BADGE_ICONS[badge.title] || '🏅',
-    unlockedAt: new Date(badge.achievedAt).toISOString(),
+export const toFrontendBadges = (cabinet: BadgeCabinet): FrontendBadge[] =>
+  cabinet.earned.map((badge) => ({
+    _id: badge.id,
+    name: badge.name,
+    description: badge.description,
+    icon: badge.id,
+    rarity: badge.rarity,
+    category: badge.category,
+    unlockedAt: new Date(badge.unlockedAt).toISOString(),
   }));
-};
-
-// Function to refresh user data and badges (if user data changes)
-export const refreshBadges = async () => {
-  // In this implementation, badges are stored in the user auth state
-  // So we just return the current badges from the auth store
-  return getUserBadges();
-};
