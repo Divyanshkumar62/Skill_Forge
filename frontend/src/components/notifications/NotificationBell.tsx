@@ -1,8 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
-import { Bell, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Bell } from 'lucide-react';
 import { useNotifications } from '../../features/notifications/store';
 import { NotificationItem } from './NotificationItem';
 import { useOnClickOutside } from '../../hooks/useOnClickOutside';
+import { cn } from '../../lib/cn';
 
 const NotificationBell = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -16,8 +18,22 @@ const NotificationBell = () => {
     fetchNotifications();
   }, [fetchNotifications]);
 
-  const unreadCount = notifications.filter(n => !n.read).length;
-  const recentNotifications = notifications.slice(0, 5);
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+  const recentNotifications = [...notifications]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    )
+    .slice(0, 5);
 
   const handleMarkAsRead = async (notificationId: string) => {
     await useNotifications.getState().markAsRead(notificationId);
@@ -27,93 +43,125 @@ const NotificationBell = () => {
     await useNotifications.getState().deleteNotification(notificationId);
   };
 
+  const handleViewAll = () => {
+    setIsOpen(false);
+  };
+
   return (
     <div className="relative" ref={dropdownRef}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 text-gray-300 hover:text-cyan-400 transition-colors duration-200 rounded-lg hover:bg-gray-800/50"
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        className={cn(
+          'relative inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors duration-150',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/70',
+          isOpen
+            ? 'bg-surface-2 text-foreground'
+            : 'text-muted hover:bg-surface-2 hover:text-foreground',
+        )}
+        aria-label={
+          unreadCount > 0
+            ? `Notifications, ${unreadCount} unread`
+            : 'Notifications'
+        }
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+        aria-controls="notification-popover"
         title="Notifications"
       >
-        <Bell size={20} />
+        <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center min-w-[20px]">
+          <span
+            className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-2xs font-semibold leading-none text-white ring-2 ring-background"
+            aria-hidden="true"
+          >
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-3 w-80 bg-gray-900/95 backdrop-blur-sm border border-gray-700 rounded-lg shadow-xl z-50 max-h-96 overflow-y-auto">
-          <div className="p-4 border-b border-gray-700">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-white">Notifications</h3>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="text-gray-400 hover:text-white"
-              >
-                <X size={18} />
-              </button>
+        <div
+          id="notification-popover"
+          aria-label="Notifications"
+          className="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-5.75rem))] origin-top-right overflow-hidden rounded-xl border border-border bg-surface shadow-popover animate-scale-in sm:w-[22rem]"
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-border px-4 py-3">
+            <div>
+              <h3 className="font-display text-sm font-semibold text-foreground">
+                Notifications
+              </h3>
+              <p className="mt-0.5 text-xs text-muted">
+                {unreadCount > 0
+                  ? `${unreadCount} unread notification${unreadCount !== 1 ? 's' : ''}`
+                  : 'You are all caught up'}
+              </p>
             </div>
-            <p className="text-sm text-gray-400 mt-1">
-              {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount !== 1 ? 's' : ''}` : 'No unread notifications'}
-            </p>
+            {unreadCount > 0 && (
+              <span className="mt-0.5 inline-flex items-center rounded-md border border-accent/40 bg-accent/15 px-1.5 py-0.5 text-2xs font-semibold text-accent-bright">
+                {unreadCount} new
+              </span>
+            )}
           </div>
 
-          <div className="py-2">
-            {loading ? (
-              <div className="px-4 py-8 text-center text-gray-400">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-400 mx-auto mb-2"></div>
-                Loading...
+          <div className="max-h-96 overflow-y-auto overscroll-contain py-1">
+            {loading && notifications.length === 0 ? (
+              <div className="space-y-2 px-4 py-3" aria-busy="true" aria-label="Loading notifications">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <div className="h-8 w-8 shrink-0 animate-pulse rounded-lg bg-surface-2" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3.5 w-full animate-pulse rounded bg-surface-2" />
+                      <div className="h-3 w-1/3 animate-pulse rounded bg-surface-2" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : recentNotifications.length > 0 ? (
-              <>
+              <ul className="divide-y divide-border/60">
                 {recentNotifications.map((notification) => (
-                  <NotificationItem
-                                  key={notification._id}
-                                  notification={{
-                                    ...notification,
-                                    type: notification.type as
-                                      "achievement"
-                                      | "gamification"
-                                      | "goal"
-                                      | "reminder"
-                                      | "milestone"
-                                      | "tip"
-                                  }}
-                                  onClick={handleMarkAsRead}
-                                  onDelete={handleDelete}
-                                />
-                ))}
-
-                {notifications.length > 5 && (
-                  <div className="px-4 py-3 border-t border-gray-700">
-                    <button
-                      onClick={() => {
-                        window.location.href = '/notifications';
-                        setIsOpen(false);
+                  <li key={notification._id}>
+                    <NotificationItem
+                      notification={{
+                        ...notification,
+                        type: notification.type as
+                          | 'achievement'
+                          | 'gamification'
+                          | 'goal'
+                          | 'reminder'
+                          | 'milestone'
+                          | 'tip',
                       }}
-                      className="w-full text-center text-cyan-400 hover:text-cyan-300 text-sm font-medium"
-                    >
-                      View all notifications → ({notifications.length})
-                    </button>
-                  </div>
-                )}
-              </>
+                      onClick={handleMarkAsRead}
+                      onDelete={handleDelete}
+                    />
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <div className="px-4 py-8 text-center text-gray-400">
-                <Bell size={32} className="mx-auto mb-2 opacity-50" />
-                <p>No notifications yet</p>
+              <div className="flex flex-col items-center px-4 py-10 text-center">
+                <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-2 text-muted">
+                  <Bell className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="text-sm font-medium text-foreground-secondary">
+                  No notifications yet
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Achievements and reminders will show up here.
+                </p>
               </div>
             )}
           </div>
 
-          <div className="px-4 py-3 border-t border-gray-700">
-            <button
-              onClick={() => setIsOpen(false)}
-              className="w-full text-center text-gray-400 hover:text-gray-300 text-sm"
+          <div className="border-t border-border bg-surface-2/40 px-4 py-2.5 text-center">
+            <Link
+              to="/notifications"
+              onClick={handleViewAll}
+              className="text-xs font-medium text-accent-bright transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/70 rounded"
             >
-              Settings
-            </button>
+              View all notifications
+              {notifications.length > 0 ? ` (${notifications.length})` : ''}
+            </Link>
           </div>
         </div>
       )}

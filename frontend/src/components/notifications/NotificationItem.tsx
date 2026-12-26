@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { X, BellRing, Trophy, Target, Flag, MessageSquare } from 'lucide-react';
 import type { Notification } from '../../types/notifications';
+import { cn } from '../../lib/cn';
 
 interface NotificationItemProps {
   notification: Notification;
@@ -8,102 +9,98 @@ interface NotificationItemProps {
   onDelete: (id: string) => void;
 }
 
+const ICON_WRAPPER: Record<string, string> = {
+  achievement: 'bg-warning/10 text-warning',
+  gamification: 'bg-warning/10 text-warning',
+  goal: 'bg-accent/10 text-accent-bright',
+  reminder: 'bg-accent/10 text-accent-bright',
+  milestone: 'bg-info/10 text-info',
+  tip: 'bg-surface-3 text-muted',
+  general: 'bg-surface-3 text-muted',
+};
+
 const getIcon = (type: string) => {
   switch (type) {
     case 'achievement':
     case 'gamification':
-      return <Trophy size={16} className="text-yellow-500" />;
+      return <Trophy className="h-4 w-4" aria-hidden="true" />;
     case 'goal':
     case 'reminder':
-      return <Target size={16} className="text-red-500" />;
+      return <Target className="h-4 w-4" aria-hidden="true" />;
     case 'milestone':
-      return <Flag size={16} className="text-blue-500" />;
+      return <Flag className="h-4 w-4" aria-hidden="true" />;
     case 'tip':
     case 'general':
-      return <MessageSquare size={16} className="text-gray-500" />;
+      return <MessageSquare className="h-4 w-4" aria-hidden="true" />;
     default:
-      return <BellRing size={16} className="text-cyan-500" />;
-  }
-};
-
-const getNotificationColor = (type: string) => {
-  switch (type) {
-    case 'achievement':
-    case 'gamification':
-      return 'border-yellow-500/30 bg-yellow-500/5';
-    case 'goal':
-    case 'reminder':
-      return 'border-red-500/30 bg-red-500/5';
-    case 'milestone':
-      return 'border-blue-500/30 bg-blue-500/5';
-    case 'tip':
-    case 'general':
-      return 'border-gray-500/30 bg-gray-500/5';
-    default:
-      return 'border-cyan-500/30 bg-cyan-500/5';
+      return <BellRing className="h-4 w-4" aria-hidden="true" />;
   }
 };
 
 export const NotificationItem = ({ notification, onClick, onDelete }: NotificationItemProps) => {
-  const handleClick = () => {
-    onClick(notification._id);
-  };
-
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
     onDelete(notification._id);
   };
 
-  const isRecent = new Date(notification.createdAt) > new Date(Date.now() - 24 * 60 * 60 * 1000); // Within last 24 hours
+  const isRecent = new Date(notification.createdAt) > new Date(Date.now() - 24 * 60 * 60 * 1000);
 
   return (
-    <div
-      onClick={handleClick}
-      className={`
-        relative px-4 py-3 border-l-2 cursor-pointer transition-all duration-200
-        hover:bg-gray-800/50 hover:border-opacity-70
-        ${getNotificationColor(notification.type)}
-        ${notification.read ? 'opacity-70' : ''}
-      `}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3 flex-1 min-w-0">
-          <div className="flex-shrink-0 mt-1">
-            {getIcon(notification.type)}
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <p className="text-sm text-white leading-relaxed">
-              {notification.message}
-            </p>
-
-            <div className="flex items-center justify-between mt-2 text-xs text-gray-400">
-              <span className="uppercase text-[10px] font-semibold tracking-wide opacity-70">
-                {notification.type}
-              </span>
-              <span>
-                {isRecent
-                  ? format(new Date(notification.createdAt), 'HH:mm')
-                  : format(new Date(notification.createdAt), 'MMM dd')
-                }
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1 flex-shrink-0">
-          {!notification.read && (
-            <div className="w-2 h-2 bg-cyan-400 rounded-full flex-shrink-0"></div>
+    <div className="group relative flex items-start gap-2 px-4 py-3 transition-colors duration-150 hover:bg-surface-2/60">
+      <button
+        type="button"
+        onClick={() => onClick(notification._id)}
+        className="flex min-w-0 flex-1 items-start gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/70"
+        aria-label={`${notification.read ? '' : 'Mark as read: '}${notification.message}`}
+      >
+        <span
+          className={cn(
+            'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+            ICON_WRAPPER[notification.type] ?? ICON_WRAPPER.general,
           )}
+        >
+          {getIcon(notification.type)}
+        </span>
 
-          <button
-            onClick={handleDelete}
-            className="p-1 text-gray-400 hover:text-red-400 hover:bg-gray-700/50 rounded transition-colors duration-150"
-            title="Delete notification"
+        <span className="min-w-0 flex-1">
+          <span
+            className={cn(
+              'block text-sm leading-snug',
+              notification.read ? 'text-muted' : 'text-foreground',
+            )}
           >
-            <X size={14} />
-          </button>
-        </div>
+            {notification.message}
+          </span>
+          <span className="mt-1.5 flex items-center gap-2 text-2xs text-muted-dim">
+            <span className="font-semibold uppercase tracking-wider">
+              {notification.type}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {isRecent
+                ? format(new Date(notification.createdAt), 'HH:mm')
+                : format(new Date(notification.createdAt), 'MMM dd')}
+            </span>
+          </span>
+        </span>
+      </button>
+
+      <div className="flex shrink-0 items-center gap-1">
+        {!notification.read && (
+          <span
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-bright"
+            aria-label="Unread"
+          />
+        )}
+        <button
+          type="button"
+          onClick={handleDelete}
+          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-dim opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-surface-3 hover:text-danger focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/70 group-hover:opacity-100"
+          aria-label={`Delete notification: ${notification.message}`}
+          title="Delete notification"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
