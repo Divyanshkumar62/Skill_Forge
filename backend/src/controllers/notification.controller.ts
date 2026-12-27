@@ -1,6 +1,67 @@
 import { Request, Response } from "express";
 import { Notification } from "../models/notification.model";
+import User from "../models/user.model";
+import {
+  getUserNotificationPreferences,
+  NOTIFICATION_PREFERENCE_KEYS,
+  type NotificationPreferenceKey,
+} from "../utils/notify";
 import mongoose from "mongoose";
+
+export const getNotificationPreferences = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?._id;
+    if (!userId) {
+      res.status(401).json({ error: "User not authenticated" });
+      return;
+    }
+    const preferences = await getUserNotificationPreferences(userId);
+    res.status(200).json(preferences);
+  } catch (error) {
+    console.error("Error fetching notification preferences:", error);
+    res.status(500).json({ error: "Failed to fetch notification preferences" });
+  }
+};
+
+export const updateNotificationPreferences = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?._id;
+    if (!userId) {
+      res.status(401).json({ error: "User not authenticated" });
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const current = await getUserNotificationPreferences(userId);
+    const next: Record<NotificationPreferenceKey, boolean> = { ...current };
+    for (const key of NOTIFICATION_PREFERENCE_KEYS) {
+      if (typeof body[key] === "boolean") {
+        next[key] = body[key] as boolean;
+      }
+    }
+
+    const updated = await User.findByIdAndUpdate(
+      userId,
+      { $set: { notificationPreferences: next } },
+      { new: true, runValidators: true }
+    ).select("-password");
+
+    if (!updated) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    res.status(200).json(next);
+  } catch (error) {
+    console.error("Error updating notification preferences:", error);
+    res.status(500).json({ error: "Failed to update notification preferences" });
+  }
+};
 
 export const getNotifications = async (
   req: Request,
@@ -22,7 +83,8 @@ export const getNotifications = async (
 
     console.log("Fetching notifications for user:", userId);
     const notifications = await Notification.find({ user: userId })
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(10)
       .lean();
 
     console.log(
