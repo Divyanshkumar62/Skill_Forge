@@ -30,7 +30,7 @@ export const startGoalReminderJob = () => {
             const message = `⏳ Your goal "${goal.title}" is due in 2 days. Take action now to achieve your objective!`;
             console.log(`Creating reminder for goal ${goal._id}`);
 
-            await createReminder(user._id, message, "reminder");
+            await createReminder(user._id, message, "reminder", "goalReminders");
           }
 
           if (diffDays <= -3) {
@@ -38,7 +38,7 @@ export const startGoalReminderJob = () => {
             const message = `⚠️ Your goal "${goal.title}" is overdue by ${overdueDays} days. Time to get back on track and complete your mission!`;
             console.log(`Creating overdue notification for goal ${goal._id}`);
 
-            await createReminder(user._id, message, "goal");
+            await createReminder(user._id, message, "goal", "goalReminders");
           }
         } catch (error) {
           console.error(`Error processing goal ${goal._id}:`, error);

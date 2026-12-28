@@ -2,6 +2,8 @@ import app from "./app";
 import mongoose from "mongoose"
 import dotenv from "dotenv"
 import { startGoalReminderJob } from "./jobs/goalReminder.job";
+import { startHabitReminderJob } from "./jobs/habitReminder.job";
+import { startWeeklyReportJob } from "./jobs/weeklyReport.job";
 
 dotenv.config();
 
@@ -21,5 +23,7 @@ mongoose
         process.exit(1) 
     })
 
-// startGoalReminderJob() is called to start the cron job for goal reminders
+// Start the scheduled notification jobs (goal reminders, habit reminders, weekly reports)
 startGoalReminderJob()
+startHabitReminderJob()
+startWeeklyReportJob()

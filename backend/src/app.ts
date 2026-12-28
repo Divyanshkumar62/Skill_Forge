@@ -11,6 +11,7 @@ import analyticsRoutes from "./routes/analytics.routes";
 import questRoutes from './routes/quest.routes';
 import xpRoutes from './routes/xp.routes';
 import rewardRoutes from './routes/reward.routes';
+import badgeRoutes from './routes/badge.routes';
 import healthRoutes from './routes/health.routes';
 import { globalErrorHandler } from './middlewares/errorHandler.middleware';
 
@@ -62,6 +63,7 @@ app.use("/api/analytics", analyticsRoutes);
 app.use('/api/quests', questRoutes);
 app.use('/api/xp', xpRoutes);
 app.use('/api/rewards', rewardRoutes);
+app.use('/api/badges', badgeRoutes);
 app.use('/api/health', healthRoutes);
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
