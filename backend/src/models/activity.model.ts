@@ -8,7 +8,8 @@ export type ActivityType =
   | 'habit_completed'
   | 'quest_completed'
   | 'reward_claimed'
-  | 'daily_checkin';
+  | 'daily_checkin'
+  | 'login';
 
 export interface ActivityDocument extends Document {
   user: mongoose.Types.ObjectId;

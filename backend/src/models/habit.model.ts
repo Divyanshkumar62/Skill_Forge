@@ -13,6 +13,7 @@ export interface HabitDocument extends Document {
     streakCount: number;
     lastCompletedDate?: Date;
     xpReward: number;
+    pinned: boolean;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -72,6 +73,10 @@ const habitSchema = new Schema<HabitDocument>(
         xpReward: {
             type: Number,
             default: 10,
+        },
+        pinned: {
+            type: Boolean,
+            default: false,
         },
     },
     { timestamps: true }

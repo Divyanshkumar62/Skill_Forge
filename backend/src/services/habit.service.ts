@@ -1,6 +1,7 @@
 import { Habit } from "../models/habit.model";
+import { checkAndAwardBadges } from "./badge.service";
 import { updateStreak } from "./streak.service";
-import { awardXP } from "./xp.service";
+import { awardCompletionXP } from "./xp.service";
 export const createHabit = async (userId: string, data: any) => {
   return await Habit.create({ ...data, user: userId });
 };
@@ -125,15 +126,16 @@ export const completeHabit = async (habitId: string, userId: string, timezone?: 
 
   await habit.save();
 
-  // Award XP and update user streak
-  await awardXP(userId, habit.xpReward || 10);
+  // Award XP (with boost support) and update user streak
+  await awardCompletionXP(userId, habit.xpReward || 10);
   await updateStreak(userId);
+  await checkAndAwardBadges(userId);
 
   return habit;
 };
 
 // Helper function to check if habit is due today
-const checkIfHabitIsDueToday = (habit: any, today: Date) => {
+export const checkIfHabitIsDueToday = (habit: any, today: Date) => {
   const startDate = habit.startDate ? new Date(habit.startDate) : null;
   const endDate = habit.endDate ? new Date(habit.endDate) : null;
 
