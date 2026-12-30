@@ -1,89 +1,128 @@
+import { Flame, Sparkles } from 'lucide-react';
+import { Badge, type BadgeVariant } from '../ui';
+import { cn } from '../../lib/cn';
+
 interface StreakTrackerProps {
   current: number;
   longest: number;
   lastUpdated?: string;
+  className?: string;
 }
 
-export default function StreakTracker({ current, longest, lastUpdated }: StreakTrackerProps) {
-  const formatLastUpdated = () => {
-    if (!lastUpdated) return 'Never';
-    const date = new Date(lastUpdated);
-    const now = new Date();
-    const diffTime = Math.abs(now.getTime() - date.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+type StreakStatus = 'active' | 'warning' | 'broken' | 'inactive';
 
-    if (diffDays === 1) return 'Today';
-    if (diffDays === 2) return 'Yesterday';
-    return `${diffDays} days ago`;
-  };
+function getDaysSince(iso?: string): number | null {
+  if (!iso) return null;
+  const then = new Date(iso);
+  if (Number.isNaN(then.getTime())) return null;
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfThen = new Date(then);
+  startOfThen.setHours(0, 0, 0, 0);
+  return Math.floor((startOfToday.getTime() - startOfThen.getTime()) / 86_400_000);
+}
 
-  const getStreakStatus = () => {
-    if (!lastUpdated) return 'inactive';
-    const date = new Date(lastUpdated);
-    const now = new Date();
-    const diffTime = now.getTime() - date.getTime();
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+const STATUS_META: Record<StreakStatus, { label: string; variant: BadgeVariant; message: string }> = {
+  active: {
+    label: 'Active',
+    variant: 'gold',
+    message: 'Keep the fire alive.',
+  },
+  warning: {
+    label: 'At risk',
+    variant: 'warning',
+    message: 'Complete something today to keep your streak.',
+  },
+  broken: {
+    label: 'Broken',
+    variant: 'danger',
+    message: 'Start a new streak today.',
+  },
+  inactive: {
+    label: 'Inactive',
+    variant: 'neutral',
+    message: 'Complete a habit or task to begin.',
+  },
+};
 
-    if (diffDays === 0) return 'active';
-    if (diffDays === 1) return 'warning';
-    return 'broken';
-  };
+export default function StreakTracker({
+  current,
+  longest,
+  lastUpdated,
+  className,
+}: StreakTrackerProps) {
+  const daysSince = getDaysSince(lastUpdated);
 
-  const status = getStreakStatus();
-  const statusColors = {
-    active: 'text-green-600 bg-green-50 border-green-200',
-    warning: 'text-yellow-600 bg-yellow-50 border-yellow-200',
-    broken: 'text-red-600 bg-red-50 border-red-200',
-    inactive: 'text-gray-600 bg-gray-50 border-gray-200'
-  };
+  const status: StreakStatus =
+    daysSince === null
+      ? 'inactive'
+      : daysSince <= 0
+        ? 'active'
+        : daysSince === 1
+          ? 'warning'
+          : 'broken';
+
+  const meta = STATUS_META[status];
 
   return (
-    <div className={`p-4 rounded-lg border ${statusColors[status]}`}>
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-lg font-semibold">Fire Streak 🔥</h3>
-        <div className={`px-2 py-1 rounded-full text-xs font-medium ${
-          status === 'active' ? 'bg-green-100 text-green-800' :
-          status === 'warning' ? 'bg-yellow-100 text-yellow-800' :
-          'bg-red-100 text-red-800'
-        }`}>
-          {status === 'active' ? 'Active' :
-           status === 'warning' ? 'At Risk' :
-           status === 'broken' ? 'Broken' : 'Inactive'}
+    <section
+      aria-label="Fire streak"
+      className={cn(
+        'sf-card flex h-full flex-col rounded-xl border border-gold/25 bg-surface p-5 shadow-card',
+        className,
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gold/15 text-gold"
+            aria-hidden="true"
+          >
+            <Flame className="h-5 w-5" />
+          </span>
+          <div>
+            <h3 className="font-display text-base font-semibold leading-tight text-foreground">
+              Fire streak
+            </h3>
+            <p className="mt-0.5 text-xs text-muted">Daily momentum</p>
+          </div>
+        </div>
+        <Badge variant={meta.variant}>{meta.label}</Badge>
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-4">
+        <div>
+          <p className="font-display text-3xl font-semibold leading-none tracking-tight tabular-nums text-gold">
+            {current}
+            <span className="ml-1.5 font-sans text-xs font-medium tracking-normal text-muted">
+              days
+            </span>
+          </p>
+          <p className="mt-2 text-xs font-medium text-muted">Current streak</p>
+        </div>
+        <div>
+          <p className="font-display text-2xl font-semibold leading-none tracking-tight tabular-nums text-foreground-secondary">
+            {longest}
+            <span className="ml-1.5 font-sans text-xs font-medium tracking-normal text-muted">
+              days
+            </span>
+          </p>
+          <p className="mt-2 text-xs font-medium text-muted">Longest streak</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 mb-3">
-        <div className="text-center">
-          <div className="text-3xl font-bold text-gray-900">{current}</div>
-          <div className="text-sm text-gray-600">Current Streak</div>
-        </div>
-        <div className="text-center">
-          <div className="text-2xl font-bold text-gray-700">{longest}</div>
-          <div className="text-sm text-gray-600">Longest Streak</div>
-        </div>
-      </div>
-
-      <div className="text-xs text-gray-500">
-        Last updated: {formatLastUpdated()}
-      </div>
-
-      {status === 'active' && (
-        <div className="mt-2 flex items-center text-sm text-green-600">
-          <span>🔥 Keep it up!</span>
-        </div>
-      )}
-
-      {status === 'warning' && (
-        <div className="mt-2 flex items-center text-sm text-yellow-600">
-          <span>⚠️ Complete a task today to maintain your streak!</span>
-        </div>
-      )}
-
-      {status === 'broken' && (
-        <div className="mt-2 flex items-center text-sm text-red-600">
-          <span>💔 Start a new streak by completing a task!</span>
-        </div>
-      )}
-    </div>
+      <p
+        className={cn(
+          'mt-auto flex items-center gap-1.5 pt-6 text-xs font-medium',
+          status === 'active' && 'text-gold',
+          status === 'warning' && 'text-gold',
+          status === 'broken' && 'text-danger',
+          status === 'inactive' && 'text-muted',
+        )}
+      >
+        {status === 'active' && <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+        {meta.message}
+      </p>
+    </section>
   );
 }

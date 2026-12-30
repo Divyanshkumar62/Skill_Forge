@@ -85,7 +85,7 @@ export default function LevelUpModal({
 
             {/* Title */}
             <div className={`text-center mb-6 transition-all duration-700 ${currentStep >= 1 ? 'opacity-100 transform translate-y-0' : 'opacity-0 transform translate-y-4'}`}>
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-yellow-300 via-orange-300 to-yellow-200 bg-clip-text text-transparent mb-2">
+              <h1 className="text-4xl font-semibold bg-gradient-to-r from-yellow-300 via-orange-300 to-yellow-200 bg-clip-text text-transparent mb-2">
                 LEVEL UP! 🚀
               </h1>
               <div className="text-2xl text-slate-300 mb-4">
@@ -97,7 +97,7 @@ export default function LevelUpModal({
                 )}
               </div>
               <div className="text-lg bg-gradient-to-r from-slate-600 to-slate-700 rounded-lg px-4 py-2 mb-4">
-                <span className="text-yellow-400 font-bold">{getLevelTitle(newLevel)}</span>
+                <span className="text-yellow-400 font-semibold">{getLevelTitle(newLevel)}</span>
               </div>
             </div>
 
@@ -109,7 +109,7 @@ export default function LevelUpModal({
 
               {/* Rewards */}
               <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-600/30 rounded-xl p-4 mb-6">
-                <h3 className="text-yellow-400 font-bold mb-3 text-lg">🎁 Level Up Rewards:</h3>
+                <h3 className="text-yellow-400 font-semibold mb-3 text-lg">🎁 Level Up Rewards:</h3>
                 <div className="space-y-2 text-slate-200">
                   <div className="flex items-center gap-3">
                     <FaMagic className="text-yellow-400" />
@@ -131,7 +131,7 @@ export default function LevelUpModal({
             <div className={`text-center transition-all duration-700 ${currentStep >= 3 ? 'opacity-100 transform scale-100' : 'opacity-0 transform scale-90'}`}>
               <button
                 onClick={handleClose}
-                className="bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-700 hover:to-orange-700 text-white px-8 py-3 rounded-xl transition-all duration-200 font-bold text-lg hover:transform hover:scale-105 shadow-lg shadow-yellow-500/30 border border-yellow-500/30"
+                className="bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-700 hover:to-orange-700 text-white px-8 py-3 rounded-xl transition-all duration-200 font-semibold text-lg hover:transform hover:scale-105 shadow-lg shadow-yellow-500/30 border border-yellow-500/30"
               >
                 CONTINUE LEVELING UP ✨
               </button>
