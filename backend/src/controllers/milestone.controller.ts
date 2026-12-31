@@ -1,8 +1,10 @@
 import { Request, Response } from "express";
 import Goal from "../models/goal.model";
+import User from "../models/user.model";
 import { awardXP } from "../services/xp.service";
 import { checkAndAwardBadges } from "../services/badge.service";
 import { updateStreak } from "../services/streak.service";
+import { createNotification } from "../utils/notify";
 
 export const createMilestone = async (req: Request, res: Response): Promise<void> => {
     const { goalId } = req.params;
@@ -72,20 +74,30 @@ export const completeMilestone = async (
       res.status(404).json({ message: "Milestone not found" });
       return;
     }
+  if (milestone.completed) {
+    res.status(400).json({ message: "Milestone already completed" });
+    return;
+  }
+
     milestone.completed = true;
 
     await awardXP(userId, 20);
 
     const total = goal.milestones.length;
     const completed = goal.milestones.filter(m => m.completed).length;
-    goal.progress = total > 0 ? (completed / total) * 100 : 0;
+    goal.progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+    goal.status = total > 0 && completed === total ? "completed" : completed > 0 ? "in-progress" : "pending";
 
     await goal.save();
+
+    await User.findByIdAndUpdate(userId, { $inc: { completedMilestones: 1 } });
+
     res.status(200).json({ message: "Milestone completed successfully", milestone });
 
     await checkAndAwardBadges(userId);
 
     await updateStreak(userId);
+    await createNotification(userId, `Milestone completed: "${milestone.title}".`, "milestone", "milestoneReminders");
   } catch (error) {
     console.error("Error completing milestone:", error);
     res.status(500).json({ message: "Internal server error" });
@@ -169,7 +181,8 @@ export const deleteMilestone = async (req: Request, res: Response): Promise<void
 
         const total = goal.milestones.length;
         const completed = goal.milestones.filter((m) => m.completed).length;
-        goal.progress = total > 0 ? (completed / total) * 100 : 0;
+        goal.progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+        goal.status = total > 0 && completed === total ? "completed" : completed > 0 ? "in-progress" : "pending";
 
         await goal.save();
         res.status(200).json({ message: "Milestone deleted successfully" });

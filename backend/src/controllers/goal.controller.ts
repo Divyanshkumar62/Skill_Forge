@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import Goal from '../models/goal.model'
+import User from '../models/user.model'
 import { awardXP } from "../services/xp.service";
 import { checkAndAwardBadges } from "../services/badge.service";
 import { updateStreak } from "../services/streak.service";
@@ -110,10 +111,12 @@ export const completeGoal = async (req: Request, res: Response): Promise<void> =
     goal.progress = 100;
     await goal.save();
 
+    await User.findByIdAndUpdate(userId, { $inc: { completedGoals: 1 } });
+
     await awardXP(userId, 100);
 
     // Award extra XP if completed before due date
-    if (new Date(Number(goal.dueDate)) > new Date()) {
+    if (goal.dueDate && new Date(goal.dueDate) > new Date()) {
       await awardXP(userId, 10);
     }
 
