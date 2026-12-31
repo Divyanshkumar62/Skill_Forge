@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { Activity } from "../models/activity.model";
 import Goal from "../models/goal.model";
 import { Habit } from "../models/habit.model";
+import { DailyTask } from "../models/dailyTask.model";
 import User from "../models/user.model";
 
 
@@ -24,6 +25,7 @@ export const getWeeklyActivity = async (req: Request, res: Response): Promise<vo
       {
         $match: {
           user: userId,
+          type: { $ne: "login" },
           createdAt: { $gte: start, $lte: end },
         },
       },
@@ -232,14 +234,16 @@ export const getHeatmapData = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    const pastMonth = new Date();
-    pastMonth.setDate(pastMonth.getDate() - 30);
+    const pastYear = new Date();
+    pastYear.setDate(pastYear.getDate() - 364);
+    pastYear.setHours(0, 0, 0, 0);
 
+    // Activity entries cover logins, goals, milestones, rewards, etc.
     const activities = await Activity.aggregate([
       {
         $match: {
           user: userId,
-          createdAt: { $gte: pastMonth },
+          createdAt: { $gte: pastYear },
         },
       },
       {
@@ -252,7 +256,39 @@ export const getHeatmapData = async (req: Request, res: Response): Promise<void>
       },
     ]);
 
-    res.json(activities);
+    // Merge habit check-ins and completed tasks so every active day counts.
+    const habits = await Habit.find({ user: userId }).select("completedDates");
+    const tasks = await DailyTask.find({
+      user: userId,
+      completed: true,
+      completedAt: { $gte: pastYear },
+    }).select("completedAt");
+
+    const counts = new Map<string, number>();
+    const addDate = (value: Date | string) => {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime()) || date < pastYear) return;
+      const key = date.toISOString().slice(0, 10);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    };
+
+    for (const item of activities as Array<{ _id: string; count: number }>) {
+      counts.set(item._id, (counts.get(item._id) ?? 0) + item.count);
+    }
+    for (const habit of habits) {
+      for (const completedDate of habit.completedDates) {
+        addDate(completedDate);
+      }
+    }
+    for (const task of tasks) {
+      if (task.completedAt) addDate(task.completedAt);
+    }
+
+    const heatmap = Array.from(counts.entries())
+      .map(([_id, count]) => ({ _id, count }))
+      .sort((a, b) => a._id.localeCompare(b._id));
+
+    res.json(heatmap);
   } catch (error) {
     console.error("Error getting heatmap data:", error);
     res.status(500).json({ message: "Internal server error" });
