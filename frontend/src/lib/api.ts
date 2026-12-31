@@ -1,8 +1,14 @@
-import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, {
+  type AxiosInstance,
+  type AxiosError,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
+import { demoAdapter, isDemoMode } from './demo';
 
 const getApiBaseUrl = (): string => {
-  return import.meta.env.VITE_API_BASE_URL || 
-         import.meta.env.VITE_API_BASE || 
+  return import.meta.env.VITE_API_BASE_URL ||
+         import.meta.env.VITE_API_BASE ||
          "http://localhost:5000/api";
 };
 
@@ -13,6 +19,11 @@ const api: AxiosInstance = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+// Local review mode: serve every request from in-memory fixtures (see demo.ts)
+if (isDemoMode) {
+  api.defaults.adapter = demoAdapter;
+}
 
 const getAuthToken = (): string | null => {
   try {
@@ -58,7 +69,7 @@ export interface ApiResponse<T> {
   message?: string;
 }
 
-export const handleApiResponse = <T>(response: any): ApiResponse<T> => {
+export const handleApiResponse = <T>(response: AxiosResponse<T>): ApiResponse<T> => {
   return {
     success: true,
     data: response.data,
@@ -66,10 +77,11 @@ export const handleApiResponse = <T>(response: any): ApiResponse<T> => {
 };
 
 export const handleApiError = <T>(error: AxiosError): ApiResponse<T> => {
-  const message = error.response?.data 
-    ? (error.response.data as any)?.message || "An error occurred"
+  const data = error.response?.data as { message?: string } | undefined;
+  const message = data
+    ? data.message || "An error occurred"
     : error.message || "Network error";
-  
+
   return {
     success: false,
     error: message,
