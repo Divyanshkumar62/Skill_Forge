@@ -1,8 +1,4 @@
-import axios from "axios";
-
-const API = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE,
-});
+import API from "../../lib/api";
 
 // API functions without React Query for direct use
 export const loginRequest = (data: { email: string; password: string }) =>

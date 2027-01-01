@@ -1,162 +1,154 @@
-import React from 'react';
 import type { ReactNode } from 'react';
-import { useAuth } from '../store';
-import { useNavigate } from 'react-router-dom';
-import AuthHeader from './AuthHeader';
+import { Link } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Award,
+  Check,
+  Flame,
+  Repeat2,
+  Sparkles,
+  Target,
+  Trophy,
+  Zap,
+} from 'lucide-react';
 
 interface AuthLayoutProps {
   children: ReactNode;
   title: string;
-  subtitle: string;
+  subtitle?: string;
 }
 
-const AuthLayout: React.FC<AuthLayoutProps> = ({ children, title, subtitle }) => {
-  const { user } = useAuth();
-  const navigate = useNavigate();
+const HIGHLIGHTS = [
+  { icon: Target, text: 'Break big goals into milestones you can actually finish.' },
+  { icon: Repeat2, text: 'Stack small habits into routines and steady streaks.' },
+  { icon: Zap, text: 'Earn XP for every win and watch your level climb.' },
+  { icon: Award, text: 'Unlock badges and rewards that mark real progress.' },
+];
 
+const MINI_CARDS = [
+  { icon: Flame, label: '27 day streak', tone: 'border-gold/30 bg-gold/10 text-gold' },
+  { icon: Trophy, label: 'Badge unlocked', tone: 'border-accent/30 bg-accent/10 text-accent-bright' },
+];
+
+export default function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-solo-shadow via-solo-primary to-solo-secondary relative overflow-hidden">
-      {/* Animated Background Elements */}
-      <div className="absolute inset-0">
-        <div className="absolute top-10 left-10 w-32 h-32 bg-solo-glow/10 rounded-full blur-xl animate-float"></div>
-        <div className="absolute top-1/3 right-20 w-24 h-24 bg-solo-purple/10 rounded-full blur-lg animate-float" style={{ animationDelay: '2s' }}></div>
-        <div className="absolute bottom-20 left-1/4 w-40 h-40 bg-rarity-legendary/10 rounded-full blur-2xl animate-float" style={{ animationDelay: '4s' }}></div>
-        <div className="absolute top-1/2 left-1/3 w-2 h-2 bg-solo-glow rounded-full animate-pulse"></div>
-        <div className="absolute top-1/4 right-1/3 w-1 h-1 bg-solo-purple rounded-full animate-pulse" style={{ animationDelay: '1s' }}></div>
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
+      {/* Ambient backdrop */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute inset-0 bg-grid-solo opacity-60" />
+        <div className="sf-orb absolute -top-48 left-1/2 h-[30rem] w-[48rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgb(var(--accent)/0.2),transparent_65%)] blur-2xl" />
+        <div className="sf-orb absolute bottom-[-14rem] right-[-10rem] h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle_at_center,rgb(var(--secondary)/0.14),transparent_68%)] blur-2xl [animation-delay:-6s]" />
+        <div className="sf-orb absolute bottom-[-10rem] left-[-10rem] h-[24rem] w-[24rem] rounded-full bg-[radial-gradient(circle_at_center,rgb(var(--tertiary)/0.1),transparent_68%)] blur-2xl [animation-delay:-10s]" />
       </div>
 
-      <AuthHeader />
-
-      {/* Navigation */}
-      <nav className="relative z-10 p-4 sm:p-6">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <button
-            onClick={() => navigate('/')}
-            className="flex items-center space-x-3 group"
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+        <Link
+          to="/"
+          aria-label="Skill Forge home"
+          className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/70"
+        >
+          <span
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white"
+            aria-hidden="true"
           >
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-r from-solo-glow to-solo-purple rounded-lg flex items-center justify-center animate-power-pulse group-hover:scale-110 transition-transform">
-              <span className="text-lg sm:text-xl font-bold text-white">⚔️</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-solo-glow via-solo-purple to-rarity-legendary bg-clip-text text-transparent">
-              Skill Forge
-            </h1>
-          </button>
-        </div>
-      </nav>
+            <Flame className="h-4 w-4" />
+          </span>
+          <span className="font-display text-base font-semibold tracking-tight text-foreground">
+            Skill Forge
+          </span>
+        </Link>
 
-      <div className="relative z-10 flex items-center justify-center min-h-[calc(100vh-120px)] p-4">
-        <div className="w-full max-w-6xl mx-auto">
-          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/70"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back to home
+        </Link>
+      </header>
 
-            {/* Left Side - Brand & Motivational Content */}
-            <div className="hidden lg:flex flex-col items-center justify-center p-6 lg:p-8 animate-fade-in">
-              <div className="text-center space-y-6 lg:space-y-8">
-                {/* Shadow Monarch Character */}
-                <div className="w-32 h-32 lg:w-40 lg:h-40 mx-auto bg-gradient-to-br from-solo-shadow via-solo-primary to-solo-glow rounded-full flex items-center justify-center shadow-2xl shadow-solo-glow/20 animate-float">
-                  <span className="text-6xl lg:text-7xl">👤</span>
-                </div>
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+        <div className="grid w-full max-w-5xl items-center gap-10 lg:grid-cols-2 lg:gap-16">
+          {/* Left: brand pitch */}
+          <section className="hidden lg:block" aria-label="About Skill Forge">
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-2xs font-semibold uppercase tracking-wider text-accent-bright">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-accent-bright shadow-[0_0_10px_rgb(var(--accent-bright)/0.9)]"
+                aria-hidden="true"
+              />
+              Progress, gamified
+            </p>
+            <h2 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight text-foreground">
+              Turn daily habits into
+              <span className="block bg-gradient-to-r from-accent-bright via-accent-bright to-secondary-bright bg-clip-text text-transparent">
+                visible progress.
+              </span>
+            </h2>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
+              Skill Forge gives your goals, habits, and tasks a real progression system — so
+              discipline feels less like a chore and more like leveling up.
+            </p>
 
-                {/* Brand Title */}
-                <div>
-                  <h1 className="text-4xl lg:text-5xl font-bold bg-gradient-to-r from-solo-glow via-solo-purple to-rarity-legendary bg-clip-text text-transparent mb-2 animate-glow">
-                    Shadow Monarch
-                  </h1>
-                  <p className="text-lg lg:text-xl text-slate-300">Arise and Level Up</p>
-                </div>
-
-                {/* Solo Leveling Quote */}
-                <div className="bg-solo-accent/20 backdrop-blur-sm rounded-xl p-6 border border-solo-glow/20 animate-slide-up">
-                  <blockquote className="text-lg italic text-slate-200 mb-3">
-                    "Only I can level up. The power to grow stronger lies within."
-                  </blockquote>
-                  <cite className="text-solo-glow font-medium">- Sung Jin-Woo</cite>
-                </div>
-
-                {/* Power Level Display */}
-                <div className="w-full max-w-sm mx-auto animate-scale-in">
-                  <div className="bg-gradient-to-br from-solo-accent/20 to-solo-purple/20 rounded-xl p-6 border border-solo-glow/20">
-                    <div className="text-center mb-4">
-                      <div className="text-4xl mb-2">⚡</div>
-                      <p className="text-sm text-slate-400">
-                        Unlock your true potential
-                      </p>
-                    </div>
-                    
-                    {/* Power Meter */}
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-xs text-slate-400">
-                        <span>Power Level</span>
-                        <span>∞</span>
-                      </div>
-                      <div className="w-full bg-solo-primary rounded-full h-2 overflow-hidden">
-                        <div className="h-full bg-gradient-to-r from-solo-glow via-solo-purple to-rarity-legendary animate-shimmer" 
-                             style={{
-                               background: 'linear-gradient(90deg, #6B9EFF 0%, #6A5ACD 50%, #FFD700 100%)',
-                               backgroundSize: '200% 100%'
-                             }}>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Stats Footer */}
-                {user && (
-                  <div className="flex justify-center space-x-6 text-sm text-slate-400 animate-fade-in">
-                    <div className="text-center">
-                      <div className="font-bold text-solo-glow text-lg">{user.level}</div>
-                      <div>Level</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="font-bold text-solo-purple text-lg">{user.xp}</div>
-                      <div>XP</div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Right Side - Form */}
-            <div className="w-full max-w-md mx-auto lg:max-w-none animate-slide-up">
-              <div className="bg-solo-accent/10 backdrop-blur-xl rounded-2xl p-6 sm:p-8 shadow-2xl border border-solo-glow/20 hover:border-solo-glow/30 transition-all duration-300">
-                <div className="text-center mb-6 lg:mb-8">
-                  {/* Mobile Logo */}
-                  <div className="lg:hidden mb-4">
-                    <div className="w-16 h-16 mx-auto bg-gradient-to-r from-solo-glow to-solo-purple rounded-full flex items-center justify-center animate-power-pulse">
-                      <span className="text-2xl">⚔️</span>
-                    </div>
-                  </div>
-                  
-                  <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">{title}</h2>
-                  <p className="text-slate-400 text-sm sm:text-base">{subtitle}</p>
-                </div>
-
-                {children}
-
-                {/* Mobile Motivation Banner */}
-                <div className="lg:hidden mt-6 sm:mt-8 text-center">
-                  <div className="bg-gradient-to-r from-solo-glow/20 to-solo-purple/20 rounded-lg p-4 border border-solo-glow/20">
-                    <h3 className="text-lg font-bold text-slate-200 mb-1">Become the Shadow Monarch</h3>
-                    <p className="text-sm text-slate-400">"Arise and conquer your goals"</p>
-                  </div>
-                </div>
-
-                {/* Back to Landing Button */}
-                <div className="mt-6 text-center">
-                  <button
-                    onClick={() => navigate('/')}
-                    className="text-solo-glow hover:text-solo-purple transition-colors text-sm font-medium"
+            <ul className="mt-8 space-y-3.5">
+              {HIGHLIGHTS.map((item) => (
+                <li key={item.text} className="flex items-start gap-3">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-accent-bright"
+                    aria-hidden="true"
                   >
-                    ← Back to Home
-                  </button>
+                    <item.icon className="h-4 w-4" />
+                  </span>
+                  <span className="pt-1.5 text-sm text-foreground-secondary">{item.text}</span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Floating preview chips */}
+            <div className="relative mt-9 h-16" aria-hidden="true">
+              {MINI_CARDS.map((card, index) => (
+                <div
+                  key={card.label}
+                  className={`absolute flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold shadow-card backdrop-blur-sm ${
+                    card.tone
+                  } ${index === 0 ? 'sf-float left-0 top-1' : 'sf-float-delayed left-40 top-6'}`}
+                >
+                  <card.icon className="h-3.5 w-3.5" />
+                  {card.label}
                 </div>
-              </div>
+              ))}
+              <span className="sf-float-delayed absolute right-2 top-0 inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-muted shadow-card [animation-delay:-2s]">
+                <Sparkles className="h-3.5 w-3.5 text-accent-bright" />
+                Perfect day!
+              </span>
             </div>
-          </div>
+
+            <div className="mt-6 flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-xs text-muted shadow-card">
+              <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
+              Free to start. No credit card required.
+            </div>
+          </section>
+
+          {/* Right: form card */}
+          <section className="mx-auto w-full max-w-md lg:mx-0 lg:justify-self-end">
+            <p className="mb-5 text-center text-sm text-muted lg:hidden">
+              Goals, habit stack, tasks, XP, badges, and rewards — in one place.
+            </p>
+            <div className="sf-card sf-sweep rounded-2xl border border-border bg-surface p-6 shadow-card sm:p-8">
+              <div className="mb-6">
+                <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                  {title}
+                </h1>
+                {subtitle && <p className="mt-1.5 text-sm text-muted">{subtitle}</p>}
+              </div>
+              {children}
+            </div>
+          </section>
         </div>
-      </div>
+      </main>
+
+      <footer className="relative z-10 px-4 py-5 text-center text-xs text-muted-dim">
+        © 2026 Skill Forge · Forge your routine, one day at a time.
+      </footer>
     </div>
   );
-};
-
-export default AuthLayout;
+}
