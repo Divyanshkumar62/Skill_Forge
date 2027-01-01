@@ -15,6 +15,7 @@ interface HabitApiResponse {
   streakCount: number;
   lastCompletedDate?: string;
   xpReward: number;
+  pinned?: boolean;
   createdAt: string;
   updatedAt: string;
 }

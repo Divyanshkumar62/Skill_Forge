@@ -12,6 +12,7 @@ export interface Habit {
   streakCount: number;
   lastCompletedDate?: string;
   xpReward: number;
+  pinned?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -32,4 +33,5 @@ export interface UpdateHabitData {
   description?: string;
   frequency?: 'daily' | 'weekly' | 'custom';
   customDays?: number;
+  pinned?: boolean;
 }

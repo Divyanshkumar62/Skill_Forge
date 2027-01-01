@@ -2,17 +2,31 @@ import { create } from "zustand";
 import type { Habit, CreateHabitData, UpdateHabitData } from "./types";
 import { getHabits, createHabit, updateHabit, deleteHabit, completeHabit as completeHabitApi } from "./api";
 
+export interface HabitActionResult {
+  ok: boolean;
+  error?: string;
+}
+
 interface HabitsState {
   habits: Habit[];
   loading: boolean;
   error: string | null;
   fetchHabits: () => Promise<void>;
-  createHabit: (data: CreateHabitData) => Promise<void>;
-  updateHabit: (id: string, data: UpdateHabitData) => Promise<void>;
-  deleteHabit: (id: string) => Promise<void>;
-  completeHabit: (id: string) => Promise<void>;
+  createHabit: (data: CreateHabitData) => Promise<HabitActionResult>;
+  updateHabit: (id: string, data: UpdateHabitData) => Promise<HabitActionResult>;
+  deleteHabit: (id: string) => Promise<HabitActionResult>;
+  completeHabit: (id: string) => Promise<HabitActionResult>;
   clearError: () => void;
 }
+
+const normalizeHabit = (habit: Habit): Habit => ({
+  ...habit,
+  streakCount: habit.streakCount || 0,
+  xpReward: habit.xpReward || 10,
+  completedDates: habit.completedDates || [],
+  daysOfWeek: habit.daysOfWeek || [],
+  pinned: Boolean(habit.pinned),
+});
 
 export const useHabits = create<HabitsState>((set, get) => ({
   habits: [],
@@ -27,13 +41,9 @@ export const useHabits = create<HabitsState>((set, get) => ({
       const result = await getHabits();
       if (result.success && result.data) {
         // Ensure we have an array and each habit has default values
-        const habits = Array.isArray(result.data) ? result.data.map((habit: any) => ({
-          ...habit,
-          streakCount: habit.streakCount || 0,
-          xpReward: habit.xpReward || 10,
-          completedDates: habit.completedDates || [],
-          daysOfWeek: habit.daysOfWeek || [],
-        })) : [];
+        const habits = Array.isArray(result.data)
+          ? result.data.map((habit: any) => normalizeHabit(habit))
+          : [];
         set({ habits, loading: false });
       } else {
         set({ error: result.error || "Failed to fetch habits", loading: false });
@@ -53,15 +63,16 @@ export const useHabits = create<HabitsState>((set, get) => ({
       const result = await createHabit(data);
       if (result.success && result.data) {
         const { habits } = get();
-        set({ habits: [...habits, result.data], loading: false });
-      } else {
-        set({ error: result.error || "Failed to create habit", loading: false });
+        set({ habits: [...habits, normalizeHabit(result.data as Habit)], loading: false });
+        return { ok: true };
       }
+      const error = result.error || "Failed to create habit";
+      set({ error, loading: false });
+      return { ok: false, error };
     } catch (error: any) {
-      set({
-        error: error?.message || "Failed to create habit",
-        loading: false
-      });
+      const message = error?.message || "Failed to create habit";
+      set({ error: message, loading: false });
+      return { ok: false, error: message };
     }
   },
 
@@ -72,17 +83,18 @@ export const useHabits = create<HabitsState>((set, get) => ({
       if (result.success && result.data) {
         const { habits } = get();
         set({
-          habits: habits.map(h => h._id === id ? result.data as Habit : h),
+          habits: habits.map(h => h._id === id ? normalizeHabit(result.data as Habit) : h),
           loading: false
         });
-      } else {
-        set({ error: result.error || "Failed to update habit", loading: false });
+        return { ok: true };
       }
+      const error = result.error || "Failed to update habit";
+      set({ error, loading: false });
+      return { ok: false, error };
     } catch (error: any) {
-      set({
-        error: error?.message || "Failed to update habit",
-        loading: false
-      });
+      const message = error?.message || "Failed to update habit";
+      set({ error: message, loading: false });
+      return { ok: false, error: message };
     }
   },
 
@@ -93,14 +105,15 @@ export const useHabits = create<HabitsState>((set, get) => ({
       if (result.success) {
         const { habits } = get();
         set({ habits: habits.filter(h => h._id !== id), loading: false });
-      } else {
-        set({ error: result.error || "Failed to delete habit", loading: false });
+        return { ok: true };
       }
+      const error = result.error || "Failed to delete habit";
+      set({ error, loading: false });
+      return { ok: false, error };
     } catch (error: any) {
-      set({
-        error: error?.message || "Failed to delete habit",
-        loading: false
-      });
+      const message = error?.message || "Failed to delete habit";
+      set({ error: message, loading: false });
+      return { ok: false, error: message };
     }
   },
 
@@ -114,17 +127,18 @@ export const useHabits = create<HabitsState>((set, get) => ({
       if (result.success && result.data) {
         const { habits } = get();
         set({
-          habits: habits.map(h => h._id === id ? result.data as Habit : h),
+          habits: habits.map(h => h._id === id ? normalizeHabit(result.data as Habit) : h),
           loading: false
         });
-      } else {
-        set({ error: result.error || "Failed to complete habit", loading: false });
+        return { ok: true };
       }
+      const error = result.error || "Failed to complete habit";
+      set({ error, loading: false });
+      return { ok: false, error };
     } catch (error: any) {
-      set({
-        error: error?.message || "Failed to complete habit",
-        loading: false
-      });
+      const message = error?.message || "Failed to complete habit";
+      set({ error: message, loading: false });
+      return { ok: false, error: message };
     }
   }
 }));

@@ -63,14 +63,33 @@ export const updateTask = async (id: string, data: UpdateTaskData): Promise<ApiR
   }
 };
 
+interface CompleteTaskResponse {
+  message?: string;
+  task?: DailyTaskResponse;
+}
+
 export const markTaskComplete = async (id: string): Promise<ApiResponse<DailyTaskResponse>> => {
   try {
-    const response = await api.post<DailyTaskResponse>(`/daily-tasks/complete/${id}`);
-    return { success: true, data: response.data };
+    const response = await api.post<DailyTaskResponse | CompleteTaskResponse>(`/daily-tasks/complete/${id}`);
+    const payload = response.data;
+    const task = payload && "task" in payload && payload.task ? payload.task : (payload as DailyTaskResponse);
+    return { success: true, data: task };
   } catch (error: any) {
     return {
       success: false,
       error: error.response?.data?.message || "Failed to complete task"
+    };
+  }
+};
+
+export const uncompleteTask = async (id: string): Promise<ApiResponse<DailyTaskResponse>> => {
+  try {
+    const response = await api.put<DailyTaskResponse>(`/daily-tasks/${id}`, { completed: false });
+    return { success: true, data: response.data };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.response?.data?.message || "Failed to reopen task"
     };
   }
 };
